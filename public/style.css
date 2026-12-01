@@ -60,7 +60,7 @@ body::before,body::after{display:none}
 
 /* Translucent surfaces let the prism glow show through while keeping text readable. */
 .channel-sidebar,.card,.refresh,.filter-trigger,.filter-menu,.date-filter input{
-  background-color:rgba(20,21,29,.68);
+  background-color:rgba(20,21,29,.34);
   border-color:rgba(224,229,255,.17);
   -webkit-backdrop-filter:blur(16px) saturate(125%);
   backdrop-filter:blur(16px) saturate(125%);
@@ -70,7 +70,7 @@ body::before,body::after{display:none}
 .channel-sidebar .channel-chip:not(.active):hover{background:rgba(255,255,255,.08)}
 .filter-menu{background-color:rgba(20,21,29,.92)}
 [data-theme='light'] .channel-sidebar,[data-theme='light'] .card,[data-theme='light'] .refresh,[data-theme='light'] .filter-trigger,[data-theme='light'] .date-filter input{
-  background-color:rgba(255,255,255,.68);
+  background-color:rgba(255,255,255,.40);
   border-color:rgba(92,121,154,.25);
 }
 [data-theme='light'] .filter-menu{background-color:rgba(255,255,255,.94);border-color:rgba(92,121,154,.25)}
