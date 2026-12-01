@@ -48,3 +48,11 @@ body{isolation:isolate;overflow-x:clip}body::before,body::after{content:'';posit
 .hero-object{animation:none}
 .yt-logo-interactive{cursor:default;touch-action:auto}
 .yt-logo-rotator{transform:rotateX(-10deg) rotateY(-22deg);will-change:auto}
+
+/* Soft scanner waves stay behind the entire page. */
+.scanner-bg{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+body::after{opacity:.06}
+@media(prefers-reduced-motion:no-preference){
+  .yt-logo-rotator{animation:logo-gentle-motion 7s ease-in-out infinite}
+  @keyframes logo-gentle-motion{0%,100%{transform:translateY(0) rotateX(-10deg) rotateY(-22deg)}50%{transform:translateY(-7px) rotateX(-5deg) rotateY(-13deg)}}
+}
