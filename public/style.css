@@ -87,3 +87,10 @@ body::before,body::after{display:none}
 [data-theme='light'] #detail{background:rgba(248,251,255,.78);border-color:rgba(92,121,154,.35);box-shadow:0 22px 70px rgba(22,44,71,.22)}
 [data-theme='light'] #detail::backdrop{background:rgba(30,45,65,.36)}
 [data-theme='light'] #detail .modal-head{background:rgba(248,251,255,.94);border-color:rgba(92,121,154,.22)}
+
+/* Loading placeholders use the same translucent glass as the cards. */
+.skeleton-card{background:rgba(20,21,29,.34);border-color:rgba(224,229,255,.17);-webkit-backdrop-filter:blur(16px) saturate(125%);backdrop-filter:blur(16px) saturate(125%)}
+.skeleton-card .shimmer{background:linear-gradient(100deg,rgba(224,230,255,.09) 15%,rgba(240,243,255,.20) 40%,rgba(224,230,255,.09) 65%);background-size:240% 100%}
+[data-theme='light'] .skeleton-card{background:rgba(255,255,255,.40);border-color:rgba(92,121,154,.25)}
+[data-theme='light'] .skeleton-card .shimmer{background:linear-gradient(100deg,rgba(88,109,139,.10) 15%,rgba(88,109,139,.20) 40%,rgba(88,109,139,.10) 65%);background-size:240% 100%}
+@media(prefers-reduced-motion:reduce){.skeleton-card .shimmer{background:rgba(175,185,205,.16)}}
