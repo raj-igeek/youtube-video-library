@@ -1,6 +1,6 @@
-# Video Library
+# Competitor Video Tracker
 
-A searchable YouTube video library powered by the `YT` tab of a Google Sheet. Visitors can filter by channel, switch between light and dark modes, open video details, and copy the title, description, tags, link, handle, and video ID. The API reads columns A–AE of the `YT` tab, including the `Channel logo` column. It does not modify the spreadsheet.
+A YouTube competitor video tracker powered by the `YT` tab of a Google Sheet. Visitors can filter by channel, switch between light and dark modes, open video details, and copy the title, description, tags, link, handle, and video ID. The API reads columns A–AE of the `YT` tab, including the `Channel logo` column. It does not modify the spreadsheet.
 
 ## Connect Google Sheets
 
