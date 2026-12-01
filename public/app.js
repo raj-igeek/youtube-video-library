@@ -65,3 +65,32 @@ function showLoading() {
 }
 async function load() { showLoading(); try { const res=await fetch(`/api/videos?fresh=${Date.now()}`,{cache:'no-store'}); const data=await res.json(); if(!res.ok) throw new Error(data.error || 'Could not load videos.'); videos=data.videos; if(activeChannel && !videos.some(video=>video.channel===activeChannel)) activeChannel=''; $('.source').innerHTML='<span class="dot"></span> GOOGLE SHEET CONNECTED'; status.classList.remove('visually-hidden'); renderChannels(); render(); } catch(error) { grid.replaceChildren(); $('.source').textContent='SHEET CONNECTION NEEDED'; status.classList.remove('visually-hidden'); status.textContent=error.message; $('#count').textContent='—'; } finally { grid.removeAttribute('aria-busy'); const button=$('#refresh'); button.disabled=false; button.classList.remove('is-loading'); button.innerHTML='↻ &nbsp; Refresh'; } }
 const dateFilter=setupFilter('#date-filter',render); const durationFilter=setupFilter('#duration-filter',render); $('#upload-date').addEventListener('change',render); $('#clear-date').addEventListener('click',()=>{$('#upload-date').value='';dateFilter.select('all');}); $('#refresh').addEventListener('click',load); $('#close').addEventListener('click',()=>dialog.close()); dialog.addEventListener('click',event=>{if(event.target===dialog)dialog.close();}); load();
+
+function setupRotatableLogo() {
+  const target=$('#yt-logo'), rotator=$('#yt-rotator'), art=target.closest('.hero-art');
+  let x=-10, y=-22, pointer=null, lastX=0, lastY=0;
+  const paint=()=>{rotator.style.transform=`rotateX(${x}deg) rotateY(${y}deg)`;};
+  target.addEventListener('pointerdown',event=>{
+    if (pointer!==null || (event.pointerType==='mouse' && event.button!==0)) return;
+    event.preventDefault(); target.focus(); pointer=event.pointerId; lastX=event.clientX; lastY=event.clientY;
+    target.setPointerCapture(pointer); art.classList.add('is-dragging');
+  });
+  target.addEventListener('pointermove',event=>{
+    if (event.pointerId!==pointer) return;
+    y+=(event.clientX-lastX)*.65; x-=(event.clientY-lastY)*.65;
+    lastX=event.clientX; lastY=event.clientY; paint();
+  });
+  const end=event=>{if(event.pointerId===pointer){pointer=null;art.classList.remove('is-dragging');}};
+  target.addEventListener('pointerup',end); target.addEventListener('pointercancel',end); target.addEventListener('lostpointercapture',end);
+  target.addEventListener('keydown',event=>{
+    if(event.key==='ArrowLeft') y-=15;
+    else if(event.key==='ArrowRight') y+=15;
+    else if(event.key==='ArrowUp') x-=15;
+    else if(event.key==='ArrowDown') x+=15;
+    else if(event.key==='Home'){x=-10;y=-22;}
+    else return;
+    event.preventDefault(); paint();
+  });
+  paint();
+}
+setupRotatableLogo();
