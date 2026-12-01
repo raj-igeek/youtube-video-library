@@ -30,7 +30,9 @@ module.exports = async function handler(req, res) {
     const logoColumn = (rows[0] || []).findIndex(header => String(header).trim().toLowerCase() === 'channel logo');
     const videos = rows.slice(1).filter(r => r[6] && r[2]).map(r => ({handle:r[0]||'',channel:r[1]||r[0]||'Unknown channel',title:r[2]||'',description:r[3]||'',thumbnail:r[4]||'',date:r[5]||'',id:r[6]||'',url:`https://www.youtube.com/watch?v=${encodeURIComponent(String(r[6]).trim())}`,tags:r[8]||'',views:r[9]||'',likes:r[10]||'',engagement:r[11]||'',duration:r[12]||'',channelLogo:logoColumn >= 0 ? r[logoColumn] || '' : ''}));
     res.setHeader('Content-Type','application/json; charset=utf-8');
-    res.setHeader('Cache-Control','s-maxage=300, stale-while-revalidate=60');
+    res.setHeader('Cache-Control','no-store, max-age=0');
+    res.setHeader('CDN-Cache-Control','no-store');
+    res.setHeader('Vercel-CDN-Cache-Control','no-store');
     res.end(JSON.stringify({videos}));
   } catch (error) {
     res.statusCode=503;

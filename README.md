@@ -10,7 +10,7 @@ A searchable YouTube video library powered by the `YT` tab of a Google Sheet. Vi
    - `GOOGLE_SERVICE_ACCOUNT_EMAIL`: the service account's `client_email`.
    - `GOOGLE_PRIVATE_KEY`: the JSON key's `private_key` (either actual newlines or literal `\n` sequences).
    - `GOOGLE_SHEET_ID`: optional; defaults to the spreadsheet ID provided for this project.
-4. Deploy this directory as a Vercel project. Node.js 18+ is required. The endpoint uses a five-minute shared cache, so new sheet data may take a few minutes to appear.
+4. Deploy this directory as a Vercel project. Node.js 18+ is required. The endpoint reads the latest sheet data when the page loads or the Refresh button is pressed.
 
 The website and the video data returned by its endpoint are public to anyone with the deployment URL unless you add access control. Sharing the sheet with the service account does not make the sheet itself public.
 
