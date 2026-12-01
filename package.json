@@ -1,0 +1,1 @@
+{"name":"youtube-video-library","version":"1.0.0","private":true,"scripts":{"start":"node server.js","check":"node --check api/videos.js && node --check public/app.js && node --check server.js"},"engines":{"node":">=18"}}

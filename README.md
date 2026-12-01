@@ -1,0 +1,19 @@
+# Video Library
+
+A searchable YouTube video library powered by the `YT` tab of a Google Sheet. Visitors can open video details and copy the title, description, tags, link, handle, and video ID. The API reads only columns A–M of the `YT` tab. It does not modify the spreadsheet.
+
+## Connect Google Sheets
+
+1. In Google Cloud, create or select a project, enable the Google Sheets API, and create a service account with a JSON key.
+2. Share the spreadsheet with the service account email as **Viewer**. The workbook can stay private. Note that this grants the service account access to the workbook, including other tabs; the website endpoint is coded to return only the YT tab.
+3. Set the following Vercel environment variables (do not put keys in source files):
+   - `GOOGLE_SERVICE_ACCOUNT_EMAIL`: the service account's `client_email`.
+   - `GOOGLE_PRIVATE_KEY`: the JSON key's `private_key` (either actual newlines or literal `\n` sequences).
+   - `GOOGLE_SHEET_ID`: optional; defaults to the spreadsheet ID provided for this project.
+4. Deploy this directory as a Vercel project. Node.js 18+ is required. The endpoint uses a five-minute shared cache, so new sheet data may take a few minutes to appear.
+
+The website and the video data returned by its endpoint are public to anyone with the deployment URL unless you add access control. Sharing the sheet with the service account does not make the sheet itself public.
+
+## Local development
+
+Set the same environment variables in your shell, then run `npm start` and open `http://localhost:3000`. Run `npm run check` for syntax checks. No dependencies are required.
