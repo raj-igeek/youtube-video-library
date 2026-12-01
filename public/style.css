@@ -76,3 +76,14 @@ body::before,body::after{display:none}
 [data-theme='light'] .filter-menu{background-color:rgba(255,255,255,.94);border-color:rgba(92,121,154,.25)}
 [data-theme='light'] .channel-sidebar .channel-chip:not(.active){border-color:rgba(92,121,154,.23)}
 [data-theme='light'] .channel-sidebar .channel-chip:not(.active):hover{background:rgba(255,255,255,.56)}
+
+/* Stronger view counts and a glass treatment for video details. */
+.card-bottom > span:first-child{color:#e9edf4;font-size:13px;font-weight:700}
+.card-bottom .view-detail{font-size:13px;font-weight:800}
+[data-theme='light'] .card-bottom > span:first-child{color:#31465f}
+#detail{background:rgba(20,22,31,.70);border-color:rgba(230,234,255,.22);-webkit-backdrop-filter:blur(24px) saturate(140%);backdrop-filter:blur(24px) saturate(140%);box-shadow:0 22px 70px rgba(0,0,0,.38)}
+#detail::backdrop{background:rgba(5,7,13,.58)}
+#detail .modal-head{background:rgba(20,22,31,.92);border-color:rgba(230,234,255,.15)}
+[data-theme='light'] #detail{background:rgba(248,251,255,.78);border-color:rgba(92,121,154,.35);box-shadow:0 22px 70px rgba(22,44,71,.22)}
+[data-theme='light'] #detail::backdrop{background:rgba(30,45,65,.36)}
+[data-theme='light'] #detail .modal-head{background:rgba(248,251,255,.94);border-color:rgba(92,121,154,.22)}
