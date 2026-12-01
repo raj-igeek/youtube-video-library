@@ -57,3 +57,22 @@ body::before,body::after{display:none}
   .yt-logo-rotator{animation:logo-gentle-motion 7s ease-in-out infinite}
   @keyframes logo-gentle-motion{0%,100%{transform:translateY(0) rotateX(-10deg) rotateY(-22deg)}50%{transform:translateY(-7px) rotateX(-5deg) rotateY(-13deg)}}
 }
+
+/* Translucent surfaces let the prism glow show through while keeping text readable. */
+.channel-sidebar,.card,.refresh,.filter-trigger,.filter-menu,.date-filter input{
+  background-color:rgba(20,21,29,.68);
+  border-color:rgba(224,229,255,.17);
+  -webkit-backdrop-filter:blur(16px) saturate(125%);
+  backdrop-filter:blur(16px) saturate(125%);
+}
+.card{box-shadow:0 10px 30px rgba(0,0,0,.13)}
+.channel-sidebar .channel-chip:not(.active){border-color:rgba(224,229,255,.15)}
+.channel-sidebar .channel-chip:not(.active):hover{background:rgba(255,255,255,.08)}
+.filter-menu{background-color:rgba(20,21,29,.92)}
+[data-theme='light'] .channel-sidebar,[data-theme='light'] .card,[data-theme='light'] .refresh,[data-theme='light'] .filter-trigger,[data-theme='light'] .date-filter input{
+  background-color:rgba(255,255,255,.68);
+  border-color:rgba(92,121,154,.25);
+}
+[data-theme='light'] .filter-menu{background-color:rgba(255,255,255,.94);border-color:rgba(92,121,154,.25)}
+[data-theme='light'] .channel-sidebar .channel-chip:not(.active){border-color:rgba(92,121,154,.23)}
+[data-theme='light'] .channel-sidebar .channel-chip:not(.active):hover{background:rgba(255,255,255,.56)}
