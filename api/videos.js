@@ -23,11 +23,12 @@ module.exports = async function handler(req, res) {
   if (req.method !== 'GET') { res.statusCode=405; return res.end('Method not allowed'); }
   try {
     const accessToken = await token();
-    const response = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(sheetId)}/values/${encodeURIComponent("'YT'!A1:M")}`, {headers:{Authorization:`Bearer ${accessToken}`}});
+    const response = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(sheetId)}/values/${encodeURIComponent("'YT'!A1:AE")}`, {headers:{Authorization:`Bearer ${accessToken}`}});
     if (!response.ok) throw new Error('Unable to read the YT tab. Check that the sheet is shared with the service account.');
     const data = await response.json();
     const rows = data.values || [];
-    const videos = rows.slice(1).filter(r => r[6] && r[2]).map(r => ({handle:r[0]||'',channel:r[1]||r[0]||'Unknown channel',title:r[2]||'',description:r[3]||'',thumbnail:r[4]||'',date:r[5]||'',id:r[6]||'',url:`https://www.youtube.com/watch?v=${encodeURIComponent(String(r[6]).trim())}`,tags:r[8]||'',views:r[9]||'',likes:r[10]||'',engagement:r[11]||'',duration:r[12]||''}));
+    const logoColumn = (rows[0] || []).findIndex(header => String(header).trim().toLowerCase() === 'channel logo');
+    const videos = rows.slice(1).filter(r => r[6] && r[2]).map(r => ({handle:r[0]||'',channel:r[1]||r[0]||'Unknown channel',title:r[2]||'',description:r[3]||'',thumbnail:r[4]||'',date:r[5]||'',id:r[6]||'',url:`https://www.youtube.com/watch?v=${encodeURIComponent(String(r[6]).trim())}`,tags:r[8]||'',views:r[9]||'',likes:r[10]||'',engagement:r[11]||'',duration:r[12]||'',channelLogo:logoColumn >= 0 ? r[logoColumn] || '' : ''}));
     res.setHeader('Content-Type','application/json; charset=utf-8');
     res.setHeader('Cache-Control','s-maxage=300, stale-while-revalidate=60');
     res.end(JSON.stringify({videos}));
