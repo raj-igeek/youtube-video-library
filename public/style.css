@@ -43,8 +43,8 @@ body{isolation:isolate;overflow-x:clip}body::before,body::after{content:'';posit
 .yt-front{transform:translateZ(12px)}
 .yt-back{transform:rotateY(180deg) translateZ(12px)}
 
-/* Keep the page background seamless and turn the logo continuously. */
-.yt-auto-spin{width:190px;height:130px;transform-style:preserve-3d;animation:logo-auto-spin 12s linear infinite}
-.hero-art.is-dragging .yt-auto-spin{animation-play-state:paused}
-@keyframes logo-auto-spin{from{transform:rotateY(0deg)}to{transform:rotateY(360deg)}}
-@media(prefers-reduced-motion:reduce){.yt-auto-spin{animation:none}}
+
+/* Keep the dimensional logo still. */
+.hero-object{animation:none}
+.yt-logo-interactive{cursor:default;touch-action:auto}
+.yt-logo-rotator{transform:rotateX(-10deg) rotateY(-22deg);will-change:auto}
