@@ -142,3 +142,7 @@ body::before,body::after{display:none}
 @media(max-width:700px){.library-layout{grid-template-columns:minmax(0,1fr)}.channel-sidebar .channel-chip{min-width:220px;max-width:240px}.channel-sidebar .channel-chip:first-child{min-width:125px}.date-videos-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.date-videos-grid{grid-template-columns:1fr}.video-content .grid.grouped{gap:24px}}
 .channel-sidebar .metric-label{font-size:10px}
+
+/* Make each day's video count easy to read against the animated background. */
+.date-group-count{display:inline-flex;align-items:center;min-height:26px;padding:4px 10px;border:1px solid rgba(220,252,117,.38);background:rgba(105,131,31,.30);color:#efffc2;font-size:12px;font-weight:800;line-height:1}
+[data-theme='light'] .date-group-count{background:rgba(151,189,54,.23);border-color:rgba(81,112,0,.38);color:#355000}
