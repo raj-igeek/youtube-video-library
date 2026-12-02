@@ -146,3 +146,7 @@ body::before,body::after{display:none}
 /* Make each day's video count easy to read against the animated background. */
 .date-group-count{display:inline-flex;align-items:center;min-height:26px;padding:4px 10px;border:1px solid rgba(220,252,117,.38);background:rgba(105,131,31,.30);color:#efffc2;font-size:12px;font-weight:800;line-height:1}
 [data-theme='light'] .date-group-count{background:rgba(151,189,54,.23);border-color:rgba(81,112,0,.38);color:#355000}
+
+/* Keep the divider visible over every phase of the animated background. */
+.date-group-heading::after{height:2px;background:linear-gradient(90deg,rgba(232,241,250,.68),rgba(232,241,250,.30))}
+[data-theme='light'] .date-group-heading::after{background:linear-gradient(90deg,rgba(65,88,110,.65),rgba(65,88,110,.30))}
