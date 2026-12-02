@@ -66,12 +66,10 @@ function viewCount(value) {
   const count=Number(match[1])*({k:1000,m:1000000,b:1000000000}[String(match[2] || '').toLowerCase()] || 1);
   return Number.isFinite(count) ? count : null;
 }
-function viewsMatch(value, range) {
-  if(range==='all') return true;
-  const count=viewCount(value); if(count===null) return false;
-  if(range==='1000000+') return count>=1000000;
-  const [min,max]=range.split('-').map(Number);
-  return Number.isFinite(min) && Number.isFinite(max) && count>=min && count<max;
+function compareViews(a,b,direction) {
+  const left=viewCount(a.views), right=viewCount(b.views);
+  if(left===null || right===null) return left===right ? newestFirst(a,b) : left===null ? 1 : -1;
+  return (direction==='high' ? right-left : left-right) || newestFirst(a,b);
 }
 function formatViews(value) { const text=String(value ?? '').trim(); if(!text) return '—'; if(!/^\d[\d,]*(?:\.\d+)?$/.test(text)) return text; const count=Number(text.replace(/,/g,'')); if(!Number.isFinite(count)) return text; return count>=1000 ? new Intl.NumberFormat('en-US',{notation:'compact',maximumFractionDigits:1}).format(count) : String(count); }
 function setupFilter(rootId, onChange) {
@@ -141,7 +139,7 @@ function videoCard(v,index) {
 
 function showEmptyState() {
   status.replaceChildren();
-  const hasFilters=dateFilter.value!=='all' || durationFilter.value!=='all' || viewsFilter.value!=='all' || !!activeChannel;
+  const hasFilters=dateFilter.value!=='all' || durationFilter.value!=='all' || !!activeChannel;
   const panel=element('div','empty-state');
   const icon=element('span','empty-icon','⌕');icon.setAttribute('aria-hidden','true');
   panel.append(icon,element('h3','empty-title',hasFilters?'No videos found':'No videos yet'));
@@ -151,7 +149,6 @@ function showEmptyState() {
     if(activeChannel) filters.append(element('span','empty-filter',activeChannel));
     if(dateFilter.value!=='all') filters.append(element('span','empty-filter',dateFilter.value==='custom' && $('#upload-date').value ? $('#upload-date').value : $('#date-filter .filter-current').textContent));
     if(durationFilter.value!=='all') filters.append(element('span','empty-filter',$('#duration-filter .filter-current').textContent));
-    if(viewsFilter.value!=='all') filters.append(element('span','empty-filter',$('#views-filter .filter-current').textContent));
     panel.append(filters);
   }
   const action=element('button','empty-action',hasFilters?'Clear filters':'Refresh videos');action.type='button';
@@ -161,9 +158,15 @@ function showEmptyState() {
 function render() {
   const range=dateFilter.value,selectedDate=$('#upload-date').value;
   $('#custom-date-filter').hidden=range!=='custom';$('#clear-filters').disabled=range==='all' && durationFilter.value==='all' && viewsFilter.value==='all' && !activeChannel;
-  const shown=publishedVideos().filter(v=>(!activeChannel || v.channel===activeChannel) && dateMatches(v.date,range,selectedDate) && durationMatches(v.duration,durationFilter.value) && viewsMatch(v.views,viewsFilter.value)).sort(newestFirst);
+  const shown=publishedVideos().filter(v=>(!activeChannel || v.channel===activeChannel) && dateMatches(v.date,range,selectedDate) && durationMatches(v.duration,durationFilter.value)).sort(viewsFilter.value==='all' ? newestFirst : (a,b)=>compareViews(a,b,viewsFilter.value));
   grid.replaceChildren();grid.classList.add('grouped');$('#count').textContent=shown.length+' '+(shown.length===1?'video':'videos');
   if(shown.length) status.replaceChildren(); else showEmptyState();
+  if(viewsFilter.value!=='all') {
+    const cards=element('div','date-videos-grid');
+    shown.forEach((video,index)=>cards.append(videoCard(video,index)));
+    grid.append(cards);
+    return;
+  }
   const groups=new Map();for(const video of shown){const key=uploadTimestamp(video.date)===null?'':String(video.date).trim().slice(0,10);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(video);}
   for(const [date,items] of groups){
     const section=element('section','date-group'),heading=element('div','date-group-heading');
