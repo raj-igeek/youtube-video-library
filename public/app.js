@@ -23,7 +23,7 @@ function applyTheme(theme) { document.documentElement.dataset.theme=theme; const
 let initialTheme='dark'; try { const saved=localStorage.getItem('video-library-theme'); if(saved==='light'||saved==='dark') initialTheme=saved; } catch {} applyTheme(initialTheme);
 $('#theme').addEventListener('click',()=>applyTheme(document.documentElement.dataset.theme==='dark'?'light':'dark'));
 function renderChannels() {
-  const container=$('#channels'), previousScroll=container.scrollLeft; container.replaceChildren();
+  const container=$('#channels'); container.replaceChildren();
   const published=publishedVideos(), groups=new Map();
   // Prefer the newest available value for each field, filling gaps from older rows.
   for(const video of [...published].sort(newestFirst)) {
@@ -52,11 +52,7 @@ function renderChannels() {
   };
   add('All channels','',published.length);
   [...groups.entries()].sort((a,b)=>a[0].localeCompare(b[0])).forEach(([channel,group])=>add(channel,channel,group.count,group.video));
-  container.scrollLeft=previousScroll;requestAnimationFrame(updateChannelNavigation);
 }
-function updateChannelNavigation(){const list=$('#channels');$('#channel-prev').disabled=list.scrollLeft<=1;$('#channel-next').disabled=list.scrollLeft+list.clientWidth>=list.scrollWidth-1;}
-function scrollChannels(direction){const list=$('#channels');const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;list.scrollBy({left:direction*Math.max(240,list.clientWidth*.65),behavior:reduced?'auto':'smooth'});}
-$('#channel-prev').addEventListener('click',()=>scrollChannels(-1));$('#channel-next').addEventListener('click',()=>scrollChannels(1));$('#channels').addEventListener('scroll',updateChannelNavigation,{passive:true});window.addEventListener('resize',updateChannelNavigation,{passive:true});
 function notify(message) { const toast=dialog.open?$('#detail-toast'):$('#toast'); $('#detail-toast').classList.remove('show'); $('#toast').classList.remove('show'); toast.textContent=message; toast.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>toast.classList.remove('show'),2200); }
 async function copy(value) { try { if (!navigator.clipboard || !window.isSecureContext) throw new Error('Clipboard unavailable'); await navigator.clipboard.writeText(value); notify('Copied to clipboard'); } catch { const input=element('textarea'); input.value=value; input.setAttribute('readonly',''); input.style.cssText='position:fixed;top:0;left:-9999px;opacity:0'; (dialog.open?dialog:document.body).append(input); input.select(); let copied=false; try { copied=document.execCommand('copy'); } catch {} input.remove(); notify(copied?'Copied to clipboard':'Could not copy. Please select and copy the text.'); } }
 function field(parent, label, value) { const wrap=element('section','detail-field'); const head=element('div','field-head'); head.append(element('h3','',label)); const button=element('button','copy','Copy'); button.type='button'; button.addEventListener('click',()=>copy(value || '')); head.append(button); wrap.append(head,element('div','field-value',value || 'Not available')); parent.append(wrap); }
