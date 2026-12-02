@@ -37,15 +37,18 @@ function renderChannels() {
   const add=(label,channel,count,video)=>{
     const button=element('button','channel-chip'+(activeChannel===channel?' active':''));
     button.type='button';button.setAttribute('aria-pressed',String(activeChannel===channel));
-    if(video) button.append(avatar(video,'chip-avatar'));
-    const info=element('span','chip-info');info.append(element('span','chip-label',label));
+    const head=element('span','channel-card-head');
+    if(video) head.append(avatar(video,'chip-avatar'));
+    head.append(element('span','chip-label',label));
+    const badge=element('span','chip-count',String(count));badge.title='Tracked uploads in this library';
+    head.append(badge);button.append(head);
     if(video){
       const stats=element('span','channel-stats');
-      stats.append(element('span','',`${formatViews(video.subscribers)} subscribers`),element('span','',`${formatViews(video.totalVideos)} videos`),element('span','',`Country: ${video.country || '—'}`));
-      info.append(stats);
+      const metric=(label,value)=>{const item=element('span','channel-metric');item.append(element('span','metric-label',label),element('span','metric-value',value));return item;};
+      stats.append(metric('Subscribers',formatViews(video.subscribers)),metric('Videos',formatViews(video.totalVideos)),metric('Country',video.country || '—'));
+      button.append(stats);
     }
-    const badge=element('span','chip-count',String(count));badge.title='Tracked uploads in this library';
-    button.append(info,badge);button.addEventListener('click',()=>{activeChannel=channel;renderChannels();render();});container.append(button);
+    button.addEventListener('click',()=>{activeChannel=channel;renderChannels();render();});container.append(button);
   };
   add('All channels','',published.length);
   [...groups.entries()].sort((a,b)=>a[0].localeCompare(b[0])).forEach(([channel,group])=>add(channel,channel,group.count,group.video));
@@ -87,10 +90,38 @@ function dateMatches(value, range, selectedDate) {
 }
 function detailPlayer(video) { const id=String(video.id || '').trim(); if(!/^[-\w]{11}$/.test(id)) { const img=image(video); img.className='detail-thumb'; return img; } const frame=element('iframe','detail-player'); frame.src=`https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?rel=0`; frame.title=`YouTube video player: ${video.title}`; frame.setAttribute('allow','accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share'); frame.setAttribute('allowfullscreen',''); frame.referrerPolicy='strict-origin-when-cross-origin'; return frame; }
 function showDetail(video) { const target=$('#detail-content'); target.replaceChildren(); $('.detail-scroll').scrollTop=0; target.append(detailPlayer(video),element('h2','detail-title',video.title)); const channel=element('div','detail-channel'); channel.append(avatar(video),element('span','',video.channel)); target.append(channel,element('p','detail-meta',`Uploaded: ${uploadLabel(video.date)} · ${formatViews(video.views)} views · ${video.likes || '—'} likes · ${video.engagement || '—'} engagement · ${video.duration || '—'}`)); const watch=element('a','watch','Watch on YouTube'); watch.href=video.url; watch.target='_blank'; watch.rel='noopener noreferrer'; target.append(watch); field(target,'Title',video.title); field(target,'Description',video.description); field(target,'Tags',video.tags); field(target,'Video link',video.url); field(target,'Channel handle',video.handle); field(target,'Video ID',video.id); dialog.showModal(); }
-function render() { const range=dateFilter.value, selectedDate=$('#upload-date').value; $('#custom-date-filter').hidden=range!=='custom'; $('#clear-filters').disabled=range==='all' && durationFilter.value==='all' && !activeChannel; let shown=publishedVideos().filter(v=>(!activeChannel || v.channel===activeChannel) && dateMatches(v.date,range,selectedDate) && durationMatches(v.duration,durationFilter.value)); shown.sort(newestFirst); grid.replaceChildren(); $('#count').textContent=`${shown.length} ${shown.length===1?'video':'videos'}`; status.textContent=shown.length?'':'No videos match your filters. Try a different date, duration or channel.'; for(const [index,v] of shown.entries()) { const card=element('article','card'); card.style.setProperty('--card-delay', `${Math.min(index, 8)*45}ms`); card.tabIndex=0; card.setAttribute('role','button'); card.setAttribute('aria-label',`View details for ${v.title}`); const body=element('div','card-body'); const info=element('div','channel-info'); const details=element('div','channel-text'); details.append(element('span','channel-name',v.channel),element('span','upload-date',`Uploaded: ${uploadLabel(v.date)}`)); info.append(avatar(v),details); body.append(info,element('h3','',v.title)); const bottom=element('div','card-bottom'); bottom.append(element('span','',`${formatViews(v.views)} views`),element('span','view-detail','View details')); body.append(bottom); card.append(videoThumbnail(v),body); card.addEventListener('click',()=>showDetail(v)); card.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();showDetail(v);}}); grid.append(card); } }
+function dateGroupLabel(key) {
+  if(!key) return 'Date unavailable';
+  const date=new Date(key+'T00:00:00Z');
+  const formatted=new Intl.DateTimeFormat('en-IN',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(date);
+  const prefix=dateMatches(key,'today','')?'Today':dateMatches(key,'yesterday','')?'Yesterday':'';
+  return prefix ? prefix+' · '+formatted : formatted;
+}
+function videoCard(v,index) {
+  const card=element('article','card');card.style.setProperty('--card-delay',Math.min(index,8)*45+'ms');card.tabIndex=0;card.setAttribute('role','button');card.setAttribute('aria-label','View details for '+v.title);
+  const body=element('div','card-body'),info=element('div','channel-info'),details=element('div','channel-text');
+  details.append(element('span','channel-name',v.channel),element('span','upload-date','Uploaded: '+uploadLabel(v.date)));
+  info.append(avatar(v),details);body.append(info,element('h3','',v.title));
+  const bottom=element('div','card-bottom');bottom.append(element('span','',formatViews(v.views)+' views'),element('span','view-detail','View details'));body.append(bottom);
+  card.append(videoThumbnail(v),body);card.addEventListener('click',()=>showDetail(v));card.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();showDetail(v);}});return card;
+}
+function render() {
+  const range=dateFilter.value,selectedDate=$('#upload-date').value;
+  $('#custom-date-filter').hidden=range!=='custom';$('#clear-filters').disabled=range==='all' && durationFilter.value==='all' && !activeChannel;
+  const shown=publishedVideos().filter(v=>(!activeChannel || v.channel===activeChannel) && dateMatches(v.date,range,selectedDate) && durationMatches(v.duration,durationFilter.value)).sort(newestFirst);
+  grid.replaceChildren();grid.classList.add('grouped');$('#count').textContent=shown.length+' '+(shown.length===1?'video':'videos');
+  status.textContent=shown.length?'':'No videos match your filters. Try a different date, duration or channel.';
+  const groups=new Map();for(const video of shown){const key=uploadTimestamp(video.date)===null?'':String(video.date).trim().slice(0,10);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(video);}
+  for(const [date,items] of groups){
+    const section=element('section','date-group'),heading=element('div','date-group-heading');
+    heading.append(element('h3','date-group-title',dateGroupLabel(date)),element('span','date-group-count',items.length+' '+(items.length===1?'video':'videos')));
+    const cards=element('div','date-videos-grid');items.forEach((video,index)=>cards.append(videoCard(video,index)));
+    section.append(heading,cards);grid.append(section);
+  }
+}
 function showLoading() {
   const placeholders=Array.from({length:3},()=>{ const card=element('div','skeleton-card'); card.setAttribute('aria-hidden','true'); const thumb=element('div','skeleton-thumb shimmer'); const body=element('div','skeleton-body'); const top=element('div','skeleton-top'); top.append(element('span','skeleton-avatar shimmer'),element('span','skeleton-line skeleton-channel shimmer')); body.append(top,element('div','skeleton-line shimmer'),element('div','skeleton-line skeleton-short shimmer')); card.append(thumb,body); return card; });
-  status.classList.add('visually-hidden'); status.textContent='Refreshing tracked videos'; grid.setAttribute('aria-busy','true'); grid.replaceChildren(...placeholders); const button=$('#refresh'); button.disabled=true; button.classList.add('is-loading'); button.innerHTML='<span class="refresh-icon" aria-hidden="true">↻</span> Refreshing';
+  grid.classList.remove('grouped'); status.classList.add('visually-hidden'); status.textContent='Refreshing tracked videos'; grid.setAttribute('aria-busy','true'); grid.replaceChildren(...placeholders); const button=$('#refresh'); button.disabled=true; button.classList.add('is-loading'); button.innerHTML='<span class="refresh-icon" aria-hidden="true">↻</span> Refreshing';
 }
 async function load() { showLoading(); try { const res=await fetch(`/api/videos?fresh=${Date.now()}`,{cache:'no-store'}); const data=await res.json(); if(!res.ok) throw new Error(data.error || 'Could not load videos.'); videos=data.videos; if(activeChannel && !videos.some(video=>video.channel===activeChannel)) activeChannel=''; $('.source').innerHTML='<span class="dot"></span> GOOGLE SHEET CONNECTED'; status.classList.remove('visually-hidden'); renderChannels(); render(); } catch(error) { grid.replaceChildren(); $('.source').textContent='SHEET CONNECTION NEEDED'; status.classList.remove('visually-hidden'); status.textContent=error.message; $('#count').textContent='—'; } finally { grid.removeAttribute('aria-busy'); const button=$('#refresh'); button.disabled=false; button.classList.remove('is-loading'); button.innerHTML='↻ &nbsp; Refresh'; } }
 const dateFilter=setupFilter('#date-filter',render); const durationFilter=setupFilter('#duration-filter',render); $('#upload-date').addEventListener('change',render); $('#clear-date').addEventListener('click',()=>{$('#upload-date').value='';dateFilter.select('all');}); $('#clear-filters').addEventListener('click',()=>{activeChannel='';$('#upload-date').value='';dateFilter.select('all');durationFilter.select('all');renderChannels();}); $('#refresh').addEventListener('click',load); $('#close').addEventListener('click',()=>dialog.close()); dialog.addEventListener('click',event=>{if(event.target===dialog)dialog.close();}); dialog.addEventListener('close',()=>$('#detail-content .detail-player')?.remove()); load();
