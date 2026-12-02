@@ -22,7 +22,34 @@ function avatar(video, className='avatar') { const wrap=element('span',className
 function applyTheme(theme) { document.documentElement.dataset.theme=theme; const button=$('#theme'); button.querySelector('.theme-label').textContent=theme==='dark'?'Dark mode':'Light mode'; button.setAttribute('aria-label',`Switch to ${theme==='dark'?'light':'dark'} mode`); button.setAttribute('aria-pressed',String(theme==='dark')); try { localStorage.setItem('video-library-theme',theme); } catch {} }
 let initialTheme='dark'; try { const saved=localStorage.getItem('video-library-theme'); if(saved==='light'||saved==='dark') initialTheme=saved; } catch {} applyTheme(initialTheme);
 $('#theme').addEventListener('click',()=>applyTheme(document.documentElement.dataset.theme==='dark'?'light':'dark'));
-function renderChannels() { const container=$('#channels'); container.replaceChildren(); const groups=new Map(); const published=publishedVideos(); for(const video of published) { const group=groups.get(video.channel) || {video,count:0}; group.count++; if (!group.video.channelLogo && video.channelLogo) group.video=video; groups.set(video.channel,group); } const add=(label,channel,count,video)=>{ const button=element('button','channel-chip'+(activeChannel===channel?' active':'')); button.type='button'; button.setAttribute('aria-pressed',String(activeChannel===channel)); if(video) button.append(avatar(video,'chip-avatar')); button.append(element('span','chip-label',label),element('span','chip-count',String(count))); button.addEventListener('click',()=>{activeChannel=channel;renderChannels();render();}); container.append(button); }; add('All channels','',published.length); [...groups.entries()].sort((a,b)=>a[0].localeCompare(b[0])).forEach(([channel,group])=>add(channel,channel,group.count,group.video)); }
+function renderChannels() {
+  const container=$('#channels'); container.replaceChildren();
+  const published=publishedVideos(), groups=new Map();
+  // Prefer the newest available value for each field, filling gaps from older rows.
+  for(const video of [...published].sort(newestFirst)) {
+    let group=groups.get(video.channel);
+    if(!group){group={video:{...video},count:0};groups.set(video.channel,group);}
+    group.count++;
+    for(const field of ['channelLogo','subscribers','totalVideos','country']) {
+      if(!group.video[field] && video[field]) group.video[field]=video[field];
+    }
+  }
+  const add=(label,channel,count,video)=>{
+    const button=element('button','channel-chip'+(activeChannel===channel?' active':''));
+    button.type='button';button.setAttribute('aria-pressed',String(activeChannel===channel));
+    if(video) button.append(avatar(video,'chip-avatar'));
+    const info=element('span','chip-info');info.append(element('span','chip-label',label));
+    if(video){
+      const stats=element('span','channel-stats');
+      stats.append(element('span','',`${formatViews(video.subscribers)} subscribers`),element('span','',`${formatViews(video.totalVideos)} videos`),element('span','',`Country: ${video.country || '—'}`));
+      info.append(stats);
+    }
+    const badge=element('span','chip-count',String(count));badge.title='Tracked uploads in this library';
+    button.append(info,badge);button.addEventListener('click',()=>{activeChannel=channel;renderChannels();render();});container.append(button);
+  };
+  add('All channels','',published.length);
+  [...groups.entries()].sort((a,b)=>a[0].localeCompare(b[0])).forEach(([channel,group])=>add(channel,channel,group.count,group.video));
+}
 function notify(message) { const toast=dialog.open?$('#detail-toast'):$('#toast'); $('#detail-toast').classList.remove('show'); $('#toast').classList.remove('show'); toast.textContent=message; toast.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>toast.classList.remove('show'),2200); }
 async function copy(value) { try { if (!navigator.clipboard || !window.isSecureContext) throw new Error('Clipboard unavailable'); await navigator.clipboard.writeText(value); notify('Copied to clipboard'); } catch { const input=element('textarea'); input.value=value; input.setAttribute('readonly',''); input.style.cssText='position:fixed;top:0;left:-9999px;opacity:0'; (dialog.open?dialog:document.body).append(input); input.select(); let copied=false; try { copied=document.execCommand('copy'); } catch {} input.remove(); notify(copied?'Copied to clipboard':'Could not copy. Please select and copy the text.'); } }
 function field(parent, label, value) { const wrap=element('section','detail-field'); const head=element('div','field-head'); head.append(element('h3','',label)); const button=element('button','copy','Copy'); button.type='button'; button.addEventListener('click',()=>copy(value || '')); head.append(button); wrap.append(head,element('div','field-value',value || 'Not available')); parent.append(wrap); }

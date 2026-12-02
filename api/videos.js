@@ -27,8 +27,9 @@ module.exports = async function handler(req, res) {
     if (!response.ok) throw new Error('Unable to read the YT tab. Check that the sheet is shared with the service account.');
     const data = await response.json();
     const rows = data.values || [];
-    const logoColumn = (rows[0] || []).findIndex(header => String(header).trim().toLowerCase() === 'channel logo');
-    const videos = rows.slice(1).filter(r => r[6] && r[2]).map(r => ({handle:r[0]||'',channel:r[1]||r[0]||'Unknown channel',title:r[2]||'',description:r[3]||'',thumbnail:r[4]||'',date:r[5]||'',id:r[6]||'',url:`https://www.youtube.com/watch?v=${encodeURIComponent(String(r[6]).trim())}`,tags:r[8]||'',views:r[9]||'',likes:r[10]||'',engagement:r[11]||'',duration:r[12]||'',channelLogo:logoColumn >= 0 ? r[logoColumn] || '' : ''}));
+    const headers = (rows[0] || []).map(header => String(header).trim().toLowerCase());
+    const column = (row, name) => { const index = headers.indexOf(name); return index < 0 ? '' : String(row[index] ?? '').trim(); };
+    const videos = rows.slice(1).filter(r => r[6] && r[2]).map(r => ({handle:r[0]||'',channel:String(r[1]||r[0]||'Unknown channel').trim()||'Unknown channel',title:r[2]||'',description:r[3]||'',thumbnail:r[4]||'',date:r[5]||'',id:r[6]||'',url:`https://www.youtube.com/watch?v=${encodeURIComponent(String(r[6]).trim())}`,tags:r[8]||'',views:r[9]||'',likes:r[10]||'',engagement:r[11]||'',duration:r[12]||'',channelLogo:column(r,'channel logo'),subscribers:column(r,'subscriber'),totalVideos:column(r,'total video'),country:column(r,'country')}));
     res.setHeader('Content-Type','application/json; charset=utf-8');
     res.setHeader('Cache-Control','no-store, max-age=0');
     res.setHeader('CDN-Cache-Control','no-store');
