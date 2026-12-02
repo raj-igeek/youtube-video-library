@@ -89,7 +89,26 @@ function dateMatches(value, range, selectedDate) {
   return range==='yesterday' ? uploadDate===earliest : uploadDate>=earliest && uploadDate<=today;
 }
 function detailPlayer(video) { const id=String(video.id || '').trim(); if(!/^[-\w]{11}$/.test(id)) { const img=image(video); img.className='detail-thumb'; return img; } const frame=element('iframe','detail-player'); frame.src=`https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?rel=0`; frame.title=`YouTube video player: ${video.title}`; frame.setAttribute('allow','accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share'); frame.setAttribute('allowfullscreen',''); frame.referrerPolicy='strict-origin-when-cross-origin'; return frame; }
-function showDetail(video) { const target=$('#detail-content'); target.replaceChildren(); $('.detail-scroll').scrollTop=0; target.append(detailPlayer(video),element('h2','detail-title',video.title)); const channel=element('div','detail-channel'); channel.append(avatar(video),element('span','',video.channel)); target.append(channel,element('p','detail-meta',`Uploaded: ${uploadLabel(video.date)} · ${formatViews(video.views)} views · ${video.likes || '—'} likes · ${video.engagement || '—'} engagement · ${video.duration || '—'}`)); const watch=element('a','watch','Watch on YouTube'); watch.href=video.url; watch.target='_blank'; watch.rel='noopener noreferrer'; target.append(watch); field(target,'Title',video.title); field(target,'Description',video.description); field(target,'Tags',video.tags); field(target,'Video link',video.url); field(target,'Channel handle',video.handle); field(target,'Video ID',video.id); dialog.showModal(); }
+function showDetail(video) {
+  const target=$('#detail-content');target.replaceChildren();$('.detail-scroll').scrollTop=0;
+  target.append(detailPlayer(video),element('h2','detail-title',video.title));
+  const profile={...video};
+  for(const row of publishedVideos().filter(v=>v.channel===video.channel).sort(newestFirst)) {
+    for(const key of ['channelLogo','subscribers','totalVideos']) if(row[key] && !profile[key]) profile[key]=row[key];
+  }
+  const channel=element('div','detail-channel');
+  const identity=element('div','detail-channel-identity');identity.append(avatar(profile),element('span','detail-channel-name',video.channel));
+  const channelStats=element('div','detail-channel-stats');
+  const channelStat=(label,value)=>{const item=element('span','detail-channel-stat');item.append(element('span','detail-channel-stat-value',value),element('span','detail-channel-stat-label',label));return item;};
+  channelStats.append(channelStat('subscribers',formatViews(profile.subscribers)),channelStat('total videos',formatViews(profile.totalVideos)));
+  channel.append(identity,channelStats);target.append(channel);
+  const metrics=element('dl','detail-metrics');
+  const metric=(label,value,extra='')=>{const item=element('div','detail-metric '+extra);item.append(element('dt','detail-metric-label',label),element('dd','detail-metric-value',value));return item;};
+  metrics.append(metric('Uploaded',uploadLabel(video.date),'detail-metric-upload'),metric('Views',formatViews(video.views)),metric('Likes',formatViews(video.likes)),metric('Engagement',String(video.engagement ?? '').trim() || '—'),metric('Duration',String(video.duration ?? '').trim() || '—'));
+  target.append(metrics);
+  const watch=element('a','watch','Watch on YouTube');watch.href=video.url;watch.target='_blank';watch.rel='noopener noreferrer';target.append(watch);
+  field(target,'Title',video.title);field(target,'Description',video.description);field(target,'Tags',video.tags);field(target,'Video link',video.url);field(target,'Channel handle',video.handle);field(target,'Video ID',video.id);dialog.showModal();
+}
 function dateGroupLabel(key) {
   if(!key) return 'Date unavailable';
   const date=new Date(key+'T00:00:00Z');

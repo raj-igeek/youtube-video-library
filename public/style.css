@@ -150,3 +150,19 @@ body::before,body::after{display:none}
 /* Keep the divider visible over every phase of the animated background. */
 .date-group-heading::after{height:2px;background:linear-gradient(90deg,rgba(232,241,250,.68),rgba(232,241,250,.30))}
 [data-theme='light'] .date-group-heading::after{background:linear-gradient(90deg,rgba(65,88,110,.65),rgba(65,88,110,.30))}
+
+/* Channel and video metrics in the detail view. */
+.detail-channel{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:18px 0 16px}
+.detail-channel-identity{display:flex;align-items:center;gap:10px;min-width:0}
+.detail-channel-name{font-weight:700;overflow-wrap:anywhere}
+.detail-channel-stats{display:flex;gap:8px;flex-wrap:wrap}
+.detail-channel-stat{display:inline-flex;align-items:baseline;gap:5px;padding:7px 10px;border:1px solid var(--border);border-radius:9px;background:rgba(255,255,255,.06)}
+.detail-channel-stat-value{color:var(--text);font-size:13px;font-weight:800}
+.detail-channel-stat-label{color:var(--secondary);font-size:11px;font-weight:600}
+.detail-metrics{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:0 0 15px}
+.detail-metric{min-width:0;padding:10px 10px;border:1px solid var(--border);border-radius:9px;background:rgba(255,255,255,.045)}
+.detail-metric-upload{grid-column:span 2}
+.detail-metric-label{margin:0 0 5px;color:var(--secondary);font-size:10px;font-weight:700;letter-spacing:.4px;text-transform:uppercase}
+.detail-metric-value{margin:0;color:var(--text);font-size:13px;font-weight:700;line-height:1.35;overflow-wrap:anywhere}
+[data-theme='light'] .detail-channel-stat,[data-theme='light'] .detail-metric{background:rgba(255,255,255,.45)}
+@media(max-width:600px){.detail-channel{align-items:flex-start;flex-direction:column}.detail-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.detail-metric-upload{grid-column:span 2}}
