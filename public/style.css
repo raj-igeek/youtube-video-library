@@ -99,6 +99,7 @@ body::before,body::after{display:none}
 .clear-filters span{font-size:20px;line-height:1;color:var(--accent-text)}
 .clear-filters:hover{border-color:var(--accent-text);background:rgba(255,255,255,.10)}
 .clear-filters:focus-visible{outline:2px solid var(--accent-text);outline-offset:2px}
-.clear-filters[hidden]{display:none}
+.clear-filters:disabled{cursor:default;opacity:.65}
+.clear-filters:not(:disabled){border-color:var(--accent-text);color:var(--accent-text)}
 [data-theme='light'] .clear-filters{background:rgba(255,255,255,.4);border-color:rgba(92,121,154,.25)}
 @media(max-width:560px){.clear-filters{width:100%;min-height:40px}}
