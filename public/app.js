@@ -124,12 +124,31 @@ function videoCard(v,index) {
   const bottom=element('div','card-bottom');bottom.append(element('span','',formatViews(v.views)+' views'),element('span','view-detail','View details'));body.append(bottom);
   card.append(videoThumbnail(v),body);card.addEventListener('click',()=>showDetail(v));card.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();showDetail(v);}});return card;
 }
+
+function showEmptyState() {
+  status.replaceChildren();
+  const hasFilters=dateFilter.value!=='all' || durationFilter.value!=='all' || !!activeChannel;
+  const panel=element('div','empty-state');
+  const icon=element('span','empty-icon','⌕');icon.setAttribute('aria-hidden','true');
+  panel.append(icon,element('h3','empty-title',hasFilters?'No videos found':'No videos yet'));
+  panel.append(element('p','empty-description',hasFilters?'No uploads match your selected filters. Try changing them or see all tracked videos.':'There are no available uploads in your Google Sheet right now. Refresh to check again.'));
+  if(hasFilters){
+    const filters=element('div','empty-filters');filters.setAttribute('aria-label','Active filters');
+    if(activeChannel) filters.append(element('span','empty-filter',activeChannel));
+    if(dateFilter.value!=='all') filters.append(element('span','empty-filter',dateFilter.value==='custom' && $('#upload-date').value ? $('#upload-date').value : $('#date-filter .filter-current').textContent));
+    if(durationFilter.value!=='all') filters.append(element('span','empty-filter',$('#duration-filter .filter-current').textContent));
+    panel.append(filters);
+  }
+  const action=element('button','empty-action',hasFilters?'Clear filters':'Refresh videos');action.type='button';
+  action.addEventListener('click',()=>{if(hasFilters)$('#clear-filters').click();else load();});panel.append(action);status.append(panel);
+}
+
 function render() {
   const range=dateFilter.value,selectedDate=$('#upload-date').value;
   $('#custom-date-filter').hidden=range!=='custom';$('#clear-filters').disabled=range==='all' && durationFilter.value==='all' && !activeChannel;
   const shown=publishedVideos().filter(v=>(!activeChannel || v.channel===activeChannel) && dateMatches(v.date,range,selectedDate) && durationMatches(v.duration,durationFilter.value)).sort(newestFirst);
   grid.replaceChildren();grid.classList.add('grouped');$('#count').textContent=shown.length+' '+(shown.length===1?'video':'videos');
-  status.textContent=shown.length?'':'No videos match your filters. Try a different date, duration or channel.';
+  if(shown.length) status.replaceChildren(); else showEmptyState();
   const groups=new Map();for(const video of shown){const key=uploadTimestamp(video.date)===null?'':String(video.date).trim().slice(0,10);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(video);}
   for(const [date,items] of groups){
     const section=element('section','date-group'),heading=element('div','date-group-heading');
