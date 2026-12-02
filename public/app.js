@@ -59,6 +59,20 @@ function field(parent, label, value) { const wrap=element('section','detail-fiel
 function durationLabel(value) { const text=String(value || '').trim(); if(!text) return ''; if(/^\d+:\d{2}(?::\d{2})?$/.test(text)) return text; const match=text.match(/^(?:(\d+)h\s*)?(?:(\d+)m\s*)?(?:(\d+)s)?$/i); if(!match || !match.slice(1).some(Boolean)) return text; const hours=Number(match[1] || 0), minutes=Number(match[2] || 0), seconds=Number(match[3] || 0); if(minutes>=60 || seconds>=60) return text; return hours ? `${hours}:${String(minutes).padStart(2,'0')}:${String(seconds).padStart(2,'0')}` : `${minutes}:${String(seconds).padStart(2,'0')}`; }
 function durationSeconds(value) { const text=String(value || '').trim(); const parts=text.split(':'); if(/^\d+:\d{2}(?::\d{2})?$/.test(text)) return parts.reduce((sum,part)=>sum*60+Number(part),0); const match=text.match(/^(?:(\d+)h\s*)?(?:(\d+)m\s*)?(?:(\d+)s)?$/i); return match && match.slice(1).some(Boolean) ? Number(match[1]||0)*3600+Number(match[2]||0)*60+Number(match[3]||0) : null; }
 function durationMatches(value, range) { if(range==='all') return true; const seconds=durationSeconds(value); if(seconds===null) return false; if(range==='short') return seconds<60; if(range==='1-5') return seconds>=60 && seconds<300; if(range==='5-20') return seconds>=300 && seconds<1200; if(range==='20-60') return seconds>=1200 && seconds<3600; return range==='60+' && seconds>=3600; }
+function viewCount(value) {
+  const text=String(value ?? '').trim().replace(/,/g,'');
+  const match=text.match(/^(\d+(?:\.\d+)?)\s*([kmb])?$/i);
+  if(!match) return null;
+  const count=Number(match[1])*({k:1000,m:1000000,b:1000000000}[String(match[2] || '').toLowerCase()] || 1);
+  return Number.isFinite(count) ? count : null;
+}
+function viewsMatch(value, range) {
+  if(range==='all') return true;
+  const count=viewCount(value); if(count===null) return false;
+  if(range==='1000000+') return count>=1000000;
+  const [min,max]=range.split('-').map(Number);
+  return Number.isFinite(min) && Number.isFinite(max) && count>=min && count<max;
+}
 function formatViews(value) { const text=String(value ?? '').trim(); if(!text) return '—'; if(!/^\d[\d,]*(?:\.\d+)?$/.test(text)) return text; const count=Number(text.replace(/,/g,'')); if(!Number.isFinite(count)) return text; return count>=1000 ? new Intl.NumberFormat('en-US',{notation:'compact',maximumFractionDigits:1}).format(count) : String(count); }
 function setupFilter(rootId, onChange) {
   const root=$(rootId), trigger=root.querySelector('.filter-trigger'), menu=root.querySelector('.filter-menu');
@@ -127,7 +141,7 @@ function videoCard(v,index) {
 
 function showEmptyState() {
   status.replaceChildren();
-  const hasFilters=dateFilter.value!=='all' || durationFilter.value!=='all' || !!activeChannel;
+  const hasFilters=dateFilter.value!=='all' || durationFilter.value!=='all' || viewsFilter.value!=='all' || !!activeChannel;
   const panel=element('div','empty-state');
   const icon=element('span','empty-icon','⌕');icon.setAttribute('aria-hidden','true');
   panel.append(icon,element('h3','empty-title',hasFilters?'No videos found':'No videos yet'));
@@ -137,6 +151,7 @@ function showEmptyState() {
     if(activeChannel) filters.append(element('span','empty-filter',activeChannel));
     if(dateFilter.value!=='all') filters.append(element('span','empty-filter',dateFilter.value==='custom' && $('#upload-date').value ? $('#upload-date').value : $('#date-filter .filter-current').textContent));
     if(durationFilter.value!=='all') filters.append(element('span','empty-filter',$('#duration-filter .filter-current').textContent));
+    if(viewsFilter.value!=='all') filters.append(element('span','empty-filter',$('#views-filter .filter-current').textContent));
     panel.append(filters);
   }
   const action=element('button','empty-action',hasFilters?'Clear filters':'Refresh videos');action.type='button';
@@ -145,8 +160,8 @@ function showEmptyState() {
 
 function render() {
   const range=dateFilter.value,selectedDate=$('#upload-date').value;
-  $('#custom-date-filter').hidden=range!=='custom';$('#clear-filters').disabled=range==='all' && durationFilter.value==='all' && !activeChannel;
-  const shown=publishedVideos().filter(v=>(!activeChannel || v.channel===activeChannel) && dateMatches(v.date,range,selectedDate) && durationMatches(v.duration,durationFilter.value)).sort(newestFirst);
+  $('#custom-date-filter').hidden=range!=='custom';$('#clear-filters').disabled=range==='all' && durationFilter.value==='all' && viewsFilter.value==='all' && !activeChannel;
+  const shown=publishedVideos().filter(v=>(!activeChannel || v.channel===activeChannel) && dateMatches(v.date,range,selectedDate) && durationMatches(v.duration,durationFilter.value) && viewsMatch(v.views,viewsFilter.value)).sort(newestFirst);
   grid.replaceChildren();grid.classList.add('grouped');$('#count').textContent=shown.length+' '+(shown.length===1?'video':'videos');
   if(shown.length) status.replaceChildren(); else showEmptyState();
   const groups=new Map();for(const video of shown){const key=uploadTimestamp(video.date)===null?'':String(video.date).trim().slice(0,10);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(video);}
@@ -162,7 +177,7 @@ function showLoading() {
   grid.classList.remove('grouped'); status.classList.add('visually-hidden'); status.textContent='Refreshing tracked videos'; grid.setAttribute('aria-busy','true'); grid.replaceChildren(...placeholders); const button=$('#refresh'); button.disabled=true; button.classList.add('is-loading'); button.innerHTML='<span class="refresh-icon" aria-hidden="true">↻</span> Refreshing';
 }
 async function load() { showLoading(); try { const res=await fetch(`/api/videos?fresh=${Date.now()}`,{cache:'no-store'}); const data=await res.json(); if(!res.ok) throw new Error(data.error || 'Could not load videos.'); videos=data.videos; if(activeChannel && !videos.some(video=>video.channel===activeChannel)) activeChannel=''; $('.source').innerHTML='<span class="dot"></span> GOOGLE SHEET CONNECTED'; status.classList.remove('visually-hidden'); renderChannels(); render(); } catch(error) { grid.replaceChildren(); $('.source').textContent='SHEET CONNECTION NEEDED'; status.classList.remove('visually-hidden'); status.textContent=error.message; $('#count').textContent='—'; } finally { grid.removeAttribute('aria-busy'); const button=$('#refresh'); button.disabled=false; button.classList.remove('is-loading'); button.innerHTML='↻ &nbsp; Refresh'; } }
-const dateFilter=setupFilter('#date-filter',render); const durationFilter=setupFilter('#duration-filter',render); $('#upload-date').addEventListener('change',render); $('#clear-date').addEventListener('click',()=>{$('#upload-date').value='';dateFilter.select('all');}); $('#clear-filters').addEventListener('click',()=>{activeChannel='';$('#upload-date').value='';dateFilter.select('all');durationFilter.select('all');renderChannels();}); $('#refresh').addEventListener('click',load); $('#close').addEventListener('click',()=>dialog.close()); dialog.addEventListener('click',event=>{if(event.target===dialog)dialog.close();}); dialog.addEventListener('close',()=>$('#detail-content .detail-player')?.remove()); load();
+const dateFilter=setupFilter('#date-filter',render); const durationFilter=setupFilter('#duration-filter',render); const viewsFilter=setupFilter('#views-filter',render); $('#upload-date').addEventListener('change',render); $('#clear-date').addEventListener('click',()=>{$('#upload-date').value='';dateFilter.select('all');}); $('#clear-filters').addEventListener('click',()=>{activeChannel='';$('#upload-date').value='';dateFilter.select('all');durationFilter.select('all');viewsFilter.select('all');renderChannels();}); $('#refresh').addEventListener('click',load); $('#close').addEventListener('click',()=>dialog.close()); dialog.addEventListener('click',event=>{if(event.target===dialog)dialog.close();}); dialog.addEventListener('close',()=>$('#detail-content .detail-player')?.remove()); load();
 
 // Reveal scheduled rows when their IST upload time passes, without interrupting loading.
 let lastPublicationCheck=Date.now();
