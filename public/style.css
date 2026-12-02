@@ -159,9 +159,9 @@ body::before,body::after{display:none}
 .detail-channel-stat{display:inline-flex;align-items:baseline;gap:5px;padding:7px 10px;border:1px solid var(--border);border-radius:9px;background:rgba(255,255,255,.06)}
 .detail-channel-stat-value{color:var(--text);font-size:13px;font-weight:800}
 .detail-channel-stat-label{color:var(--secondary);font-size:11px;font-weight:600}
-.detail-metrics{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:0 0 15px}
+.detail-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 15px}
 .detail-metric{min-width:0;padding:10px 10px;border:1px solid var(--border);border-radius:9px;background:rgba(255,255,255,.045)}
-.detail-metric-upload{grid-column:span 2}
+.detail-metric-upload,.detail-metric-category{grid-column:span 2}
 .detail-metric-label{margin:0 0 5px;color:var(--secondary);font-size:10px;font-weight:700;letter-spacing:.4px;text-transform:uppercase}
 .detail-metric-value{margin:0;color:var(--text);font-size:13px;font-weight:700;line-height:1.35;overflow-wrap:anywhere}
 [data-theme='light'] .detail-channel-stat,[data-theme='light'] .detail-metric{background:rgba(255,255,255,.45)}

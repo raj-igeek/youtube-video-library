@@ -104,7 +104,7 @@ function showDetail(video) {
   channel.append(identity,channelStats);target.append(channel);
   const metrics=element('dl','detail-metrics');
   const metric=(label,value,extra='')=>{const item=element('div','detail-metric '+extra);item.append(element('dt','detail-metric-label',label),element('dd','detail-metric-value',value));return item;};
-  metrics.append(metric('Uploaded',uploadLabel(video.date),'detail-metric-upload'),metric('Views',formatViews(video.views)),metric('Likes',formatViews(video.likes)),metric('Engagement',String(video.engagement ?? '').trim() || '—'),metric('Duration',String(video.duration ?? '').trim() || '—'));
+  metrics.append(metric('Uploaded',uploadLabel(video.date),'detail-metric-upload'),metric('Views',formatViews(video.views)),metric('Likes',formatViews(video.likes)),metric('Engagement',String(video.engagement ?? '').trim() || '—'),metric('Duration',String(video.duration ?? '').trim() || '—'),metric('Category',String(video.category ?? '').trim() || '—','detail-metric-category'));
   target.append(metrics);
   const watch=element('a','watch','Watch on YouTube');watch.href=video.url;watch.target='_blank';watch.rel='noopener noreferrer';target.append(watch);
   field(target,'Title',video.title);field(target,'Description',video.description);field(target,'Tags',video.tags);field(target,'Video link',video.url);field(target,'Channel handle',video.handle);field(target,'Video ID',video.id);dialog.showModal();
