@@ -101,6 +101,10 @@ function dateMatches(value, range, selectedDate) {
   return range==='yesterday' ? uploadDate===earliest : uploadDate>=earliest && uploadDate<=today;
 }
 function detailPlayer(video) { const id=String(video.id || '').trim(); if(!/^[-\w]{11}$/.test(id)) { const img=image(video); img.className='detail-thumb'; return img; } const frame=element('iframe','detail-player'); frame.src=`https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?rel=0`; frame.title=`YouTube video player: ${video.title}`; frame.setAttribute('allow','accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share'); frame.setAttribute('allowfullscreen',''); frame.referrerPolicy='strict-origin-when-cross-origin'; return frame; }
+function channelUrl(handle) {
+  const name=String(handle ?? '').trim().replace(/^@/,'');
+  return name && /^[\p{L}\p{M}\p{N}_.-]+$/u.test(name) ? `https://www.youtube.com/@${encodeURIComponent(name)}` : '';
+}
 function showDetail(video) {
   const target=$('#detail-content');target.replaceChildren();$('.detail-scroll').scrollTop=0;
   target.append(detailPlayer(video),element('h2','detail-title',video.title));
@@ -109,7 +113,10 @@ function showDetail(video) {
     for(const key of ['channelLogo','subscribers','totalVideos']) if(row[key] && !profile[key]) profile[key]=row[key];
   }
   const channel=element('div','detail-channel');
-  const identity=element('div','detail-channel-identity');identity.append(avatar(profile),element('span','detail-channel-name',video.channel));
+  const href=channelUrl(video.handle);
+  const identity=element(href?'a':'div','detail-channel-identity');
+  if(href){identity.href=href;identity.target='_blank';identity.rel='noopener noreferrer';identity.setAttribute('aria-label',`Open ${video.channel} on YouTube (opens in a new tab)`);}
+  identity.append(avatar(profile),element('span','detail-channel-name',video.channel));
   const channelStats=element('div','detail-channel-stats');
   const channelStat=(label,value)=>{const item=element('span','detail-channel-stat');item.append(element('span','detail-channel-stat-value',value),element('span','detail-channel-stat-label',label));return item;};
   channelStats.append(channelStat('subscribers',formatViews(profile.subscribers)),channelStat('total videos',formatViews(profile.totalVideos)));

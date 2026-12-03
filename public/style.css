@@ -154,6 +154,9 @@ body::before,body::after{display:none}
 /* Channel and video metrics in the detail view. */
 .detail-channel{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:18px 0 16px}
 .detail-channel-identity{display:flex;align-items:center;gap:10px;min-width:0}
+a.detail-channel-identity{color:inherit;text-decoration:none;border-radius:8px}
+a.detail-channel-identity:hover .detail-channel-name{text-decoration:underline;color:var(--accent-text)}
+a.detail-channel-identity:focus-visible{outline:2px solid var(--accent-text);outline-offset:4px}
 .detail-channel-name{font-weight:700;overflow-wrap:anywhere}
 .detail-channel-stats{display:flex;gap:8px;flex-wrap:wrap}
 .detail-channel-stat{display:inline-flex;align-items:baseline;gap:5px;padding:7px 10px;border:1px solid var(--border);border-radius:9px;background:rgba(255,255,255,.06)}
