@@ -1,1 +1,17 @@
-{"name":"youtube-video-library","version":"1.0.0","private":true,"scripts":{"start":"node server.js","check":"node --check api/videos.js && node --check public/app.js && node --check public/prism.js && node --check server.js"},"engines":{"node":">=18"}}
+{
+  "name": "youtube-video-library",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "check": "node --check api/videos.js && node --check public/app.js && node --check public/prism.js && node --check server.js && node --check api/reference.js && node --check public/theme.js && node --check public/clone.mjs && node --check public/chant-worker.mjs && node --check public/mantra-reference.mjs && node --check scripts/prepare-voice.js",
+    "prestart": "node scripts/prepare-voice.js",
+    "build": "node scripts/prepare-voice.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@echogarden/espeak-ng-emscripten": "0.3.5"
+  }
+}

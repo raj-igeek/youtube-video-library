@@ -19,9 +19,6 @@ function newestFirst(a,b) { const left=uploadTimestamp(a.date), right=uploadTime
 const thumb = video => /^[-\w]{11}$/.test(video.id) ? `https://i.ytimg.com/vi/${video.id}/hqdefault.jpg` : '';
 const image = video => { const img = element('img','thumb'); img.src=thumb(video); img.alt=''; img.loading='lazy'; return img; };
 function avatar(video, className='avatar') { const wrap=element('span',className); wrap.textContent=(video.channel || '?').trim().charAt(0).toUpperCase() || '?'; try { const url=new URL(video.channelLogo); if(url.protocol==='https:') { const img=element('img'); img.alt=''; img.loading='lazy'; img.referrerPolicy='no-referrer'; img.addEventListener('error',()=>img.remove()); img.src=url.href; wrap.append(img); } } catch {} return wrap; }
-function applyTheme(theme) { document.documentElement.dataset.theme=theme; const button=$('#theme'); button.querySelector('.theme-label').textContent=theme==='dark'?'Dark mode':'Light mode'; button.setAttribute('aria-label',`Switch to ${theme==='dark'?'light':'dark'} mode`); button.setAttribute('aria-pressed',String(theme==='dark')); try { localStorage.setItem('video-library-theme',theme); } catch {} }
-let initialTheme='dark'; try { const saved=localStorage.getItem('video-library-theme'); if(saved==='light'||saved==='dark') initialTheme=saved; } catch {} applyTheme(initialTheme);
-$('#theme').addEventListener('click',()=>applyTheme(document.documentElement.dataset.theme==='dark'?'light':'dark'));
 function renderChannels() {
   const container=$('#channels'); container.replaceChildren();
   const published=publishedVideos(), groups=new Map();

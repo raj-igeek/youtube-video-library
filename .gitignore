@@ -4,3 +4,5 @@
 node_modules/
 *.key
 fine-craft-*.json
+
+/public/voice-engine/
