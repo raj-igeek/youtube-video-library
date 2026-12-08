@@ -1,10 +1,12 @@
 {
-  "buildCommand": "npm run build",
-  "outputDirectory": "public",
-  "rewrites": [
-    {
-      "source": "/clone",
-      "destination": "/clone.html"
-    }
+  "builds": [
+    { "src": "package.json", "use": "@vercel/static-build", "config": { "distDir": "public" } },
+    { "src": "api/*.js", "use": "@vercel/node" }
+  ],
+  "routes": [
+    { "src": "^/api/(videos|reference)/?$", "dest": "/api/$1.js" },
+    { "src": "^/clone/?$", "dest": "/clone.html" },
+    { "src": "^/$", "dest": "/index.html" },
+    { "handle": "filesystem" }
   ]
 }
