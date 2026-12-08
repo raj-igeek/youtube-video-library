@@ -20,6 +20,8 @@ Run `npm ci`, set the Sheets environment variables in your shell, then run `npm 
 
 ## Mantra audio
 
-Open `/clone` from the header. Load a YouTube reference, review the suggested traditional verse or enter Devanagari lyrics, then generate, preview and download a PCM WAV. Suggestions match the public video title. The voice and accompaniment are synthesized locally in the browser. The source video recording is never downloaded.
+Open `/clone` from the header and paste a YouTube video link. The app looks for public captions on that video and loads the complete readable track in its original script. It labels automatic captions. You can review the words and download a new synthesized WAV, including Punjabi vocals for Gurmukhi captions. The recording itself is generated locally.
+
+If YouTube does not return readable captions, the page shows the result of the lookup. An identifiable traditional mantra can use a labeled library verse. For a compilation, the page offers relevant traditional verses to choose from. Public transcript access depends on the video and YouTube's response. Exporting a new recording does not grant rights to a song's lyrics.
 
 The first render loads the voice engine and its language data (about 24 MB before compression). Local startup and the Vercel build copy the pinned [eSpeak NG Emscripten package](https://github.com/echogarden-project/espeak-ng-emscripten/tree/ea36b43595facf07f1c5dc487b9f0de3340c1b5e) into the static site, including its GPL license and source/build information in `/voice-engine/`. Audio generation requires no API key.

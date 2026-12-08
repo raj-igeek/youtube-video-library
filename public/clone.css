@@ -11,6 +11,10 @@
 .url-row { display: flex; gap: 8px; }
 .studio input,.studio textarea { width: 100%; min-width: 0; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px; color: var(--text); font: inherit; }
 .studio textarea { font-size: 18px; line-height: 1.65; resize: vertical; }
+#verse-choices { margin-bottom: 18px; }
+#verse-choices summary { cursor: pointer; font-weight: 600; }
+#verse-options { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+#verse-options button { white-space: normal; }
 .studio :focus-visible { outline: 2px solid var(--accent-text); outline-offset: 3px; }
 .secondary-action,.primary-action { display: inline-flex; align-items: center; justify-content: center; min-height: 43px; padding: 10px 16px; border-radius: 8px; font: 700 14px 'DM Sans',sans-serif; white-space: nowrap; cursor: pointer; }
 .secondary-action { background: var(--control); color: var(--text); border: 1px solid var(--border); }

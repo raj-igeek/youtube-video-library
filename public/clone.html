@@ -17,7 +17,7 @@
     </header>
     <main class="studio">
       <h1>Mantra audio<span>.</span></h1>
-      <p class="studio-intro">Bring a YouTube reference. Set the words to a fresh melody with a synthesized chant and instrumental backing.</p>
+      <p class="studio-intro">Paste a YouTube link to load its captions and record the words with a synthesized voice and a fresh melody.</p>
       <div class="studio-layout">
         <section class="studio-panel" aria-labelledby="input-title">
           <h2 id="input-title">Your reference</h2>
@@ -31,9 +31,13 @@
           <p class="feedback" id="reference-status" role="status"></p>
           <a id="reference-card" target="_blank" rel="noopener noreferrer" hidden><span id="reference-name"></span> ↗</a>
           <form id="render-form">
-            <label for="lyrics">Mantra words <span lang="hi">· मंत्र के बोल</span></label>
-            <textarea id="lyrics" lang="sa" rows="5" required maxlength="1800" placeholder="ॐ नमः शिवाय॥" aria-describedby="lyrics-hint"></textarea>
-            <p class="field-hint" id="lyrics-hint">Check the suggested verse or enter the words in Devanagari.</p>
+            <details id="verse-choices" hidden>
+              <summary>Traditional verses associated with this title</summary>
+              <div id="verse-options" role="group" aria-label="Choose a traditional verse"></div>
+            </details>
+            <label for="lyrics">Words for this recording <span lang="hi">· बोल</span></label>
+            <textarea id="lyrics" rows="5" required maxlength="100000" placeholder="Words will appear here when you load a link." aria-describedby="lyrics-hint"></textarea>
+            <p class="field-hint" id="lyrics-hint">You can review and edit the words before recording.</p>
             <button id="generate" type="submit" class="primary-action" disabled>Generate audio</button>
             <button id="cancel" type="button" class="secondary-action" hidden>Cancel</button>
           </form>

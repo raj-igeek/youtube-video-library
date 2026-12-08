@@ -1,10 +1,11 @@
-import { videoId, suggestedVerse, validWords } from './mantra-reference.mjs';
+import { videoId, matchMantras } from './mantra-reference.mjs';
 
 const byId = id => document.getElementById(id);
 const reference = byId('reference'), lyrics = byId('lyrics'), generate = byId('generate');
 const player = byId('player'), result = byId('result'), renderStatus = byId('render-status');
 const refStatus = byId('reference-status'), refCard = byId('reference-card'), cancel = byId('cancel');
-let loadedId = '', lastSuggestion = '', lookup, worker, renderTimeout, outputUrl, lastPeaks;
+let loadedId = '', language = '', lookup, lookupTimer, worker, renderTimeout, outputUrl, lastPeaks;
+const refForm = byId('reference-form'), choices = byId('verse-choices'), options = byId('verse-options');
 
 function draw(peaks) {
   const canvas = byId('wave'), ctx = canvas.getContext('2d');
@@ -47,52 +48,97 @@ function clearRecording() {
 }
 
 function resetReference() {
+  clearTimeout(lookupTimer);
   lookup?.abort();
   loadedId = '';
+  language = '';
   refCard.hidden = true;
   refStatus.textContent = '';
-  if (lastSuggestion && lyrics.value === lastSuggestion) lyrics.value = '';
-  lastSuggestion = '';
+  lyrics.value = '';
+  lyrics.lang = '';
+  lyrics.setCustomValidity('');
+  choices.hidden = true;
+  choices.open = false;
+  options.replaceChildren();
   reference.setCustomValidity('');
   clearRecording();
 }
 
-reference.addEventListener('input', resetReference);
+reference.addEventListener('input', () => {
+  resetReference();
+  if (videoId(reference.value.trim())) lookupTimer = setTimeout(() => refForm.requestSubmit(), 400);
+});
 lyrics.addEventListener('input', () => { lyrics.setCustomValidity(''); clearRecording(); });
 new MutationObserver(() => draw(lastPeaks)).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 draw();
 
-byId('reference-form').addEventListener('submit', async event => {
+function useWords(words, lang) {
+  lyrics.value = words;
+  lyrics.lang = lang || '';
+  language = lang || '';
+  lyrics.setCustomValidity('');
+  updateControls();
+}
+
+function showTraditionalVerse(verse) {
+  clearRecording();
+  useWords(verse.words, 'hi');
+  lyrics.lang = 'sa';
+  refStatus.textContent = 'Traditional text · ' + verse.name + '. Captions for this recording could not be loaded.';
+}
+
+refForm.addEventListener('submit', async event => {
   event.preventDefault();
+  clearTimeout(lookupTimer);
   const id = videoId(reference.value.trim());
   if (!id) {
     reference.setCustomValidity('Paste a YouTube video, Shorts or live video link.');
     reference.reportValidity();
     return;
   }
-  lookup?.abort();
+  resetReference();
   const request = new AbortController();
   lookup = request;
-  clearRecording();
-  refStatus.textContent = 'Looking up the video…';
-  let title = '';
+  refStatus.textContent = 'Looking for captions on this video…';
+  let metadata = {};
   try {
     const response = await fetch('/api/reference?id=' + encodeURIComponent(id), { signal: request.signal });
-    if (response.ok) title = (await response.json()).title || '';
-  } catch { /* The reference link still works when YouTube metadata is unavailable. */ }
+    if (response.ok) metadata = await response.json();
+  } catch { /* Keep the link available if the caption service cannot be reached. */ }
   if (request.signal.aborted) return;
+  const { title = '', captions = {} } = metadata;
   loadedId = id;
   refCard.href = 'https://www.youtube.com/watch?v=' + id;
   byId('reference-name').textContent = title || 'Open reference on YouTube';
   refCard.hidden = false;
-  const suggestion = suggestedVerse(title);
-  if (suggestion && (!lyrics.value.trim() || lyrics.value === lastSuggestion)) {
-    lastSuggestion = suggestion;
-    lyrics.value = suggestion;
-    refStatus.textContent = 'Verse suggested from the title. Check the words below.';
-  } else {
-    refStatus.textContent = title ? 'Reference ready. Enter or review the words below.' :
-      'YouTube title unavailable. Enter the words from your reference.';
+  if (captions.status === 'available' && captions.text?.trim()) {
+    useWords(captions.text, captions.language);
+    refStatus.textContent = captions.automatic
+      ? 'Loaded this video’s auto-generated captions. Check the pronunciation before recording.'
+      : 'Loaded captions from this video.';
+    return;
+  }
+  const matches = matchMantras(title);
+  if (matches.exact) {
+    showTraditionalVerse(matches.choices[0]);
+    return;
+  }
+  const messages = {
+    none: 'This video has no readable caption text.',
+    'too-long': 'The full caption track is too long to load here.',
+    unavailable: 'YouTube did not return readable captions for this video. You can retry with Load link.'
+  };
+  refStatus.textContent = messages[captions.status] || messages.unavailable;
+  if (matches.choices.length) {
+    choices.hidden = false;
+    for (const verse of matches.choices) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'secondary-action';
+      button.textContent = verse.name;
+      button.addEventListener('click', () => { showTraditionalVerse(verse); choices.open = false; });
+      options.append(button);
+    }
   }
   updateControls();
 });
@@ -101,8 +147,8 @@ byId('render-form').addEventListener('submit', event => {
   event.preventDefault();
   const words = lyrics.value.trim();
   if (!loadedId || worker) return;
-  if (!validWords(words)) {
-    lyrics.setCustomValidity('Use Devanagari words and punctuation, up to 1,800 characters.');
+  if (words.length > 100000 || !/\p{L}/u.test(words)) {
+    lyrics.setCustomValidity('Use up to 100,000 characters of spoken or sung words.');
     lyrics.reportValidity();
     return;
   }
@@ -112,12 +158,16 @@ byId('render-form').addEventListener('submit', event => {
     worker = new Worker('/chant-worker.mjs', { type: 'module' });
     renderStatus.textContent = 'Loading the voice engine. The first recording can take a moment…';
     updateControls();
-    renderTimeout = setTimeout(() => fail('Loading took too long. Check your connection and try again.'), 120000);
+    const resetTimer = () => {
+      clearTimeout(renderTimeout);
+      renderTimeout = setTimeout(() => fail('Loading took too long. Check your connection and try again.'), 120000);
+    };
+    resetTimer();
     worker.onerror = () => fail('The voice engine could not load. Refresh and try again.');
     worker.onmessage = ({ data }) => {
       if (data.error) return fail(data.error);
-      if (data.status) { renderStatus.textContent = data.status; return; }
-      outputUrl = URL.createObjectURL(new Blob([data.buffer], { type: 'audio/wav' }));
+      if (data.status) { resetTimer(); renderStatus.textContent = data.status; return; }
+      outputUrl = URL.createObjectURL(data.blob || new Blob([data.buffer], { type: 'audio/wav' }));
       player.src = outputUrl;
       const download = byId('download');
       download.href = outputUrl;
@@ -128,7 +178,16 @@ byId('render-form').addEventListener('submit', event => {
       renderStatus.textContent = 'Ready to listen. Generate again for a different take.';
       stopRender();
     };
-    worker.postMessage(words);
+    // Some transcript panels omit a language tag. An identifiable script also
+    // preserves the original manual Devanagari workflow.
+    let voiceLanguage = language;
+    if (!voiceLanguage || voiceLanguage === 'und') {
+      if (/\p{Script=Gurmukhi}/u.test(words)) voiceLanguage = 'pa';
+      else if (/\p{Script=Gujarati}/u.test(words)) voiceLanguage = 'gu';
+      else if (/\p{Script=Devanagari}/u.test(words)) voiceLanguage = 'hi';
+    }
+    if (voiceLanguage === 'sa' && /\p{Script=Devanagari}/u.test(words)) voiceLanguage = 'hi';
+    worker.postMessage({ words, language: voiceLanguage });
   } catch { fail('Your browser could not start audio generation. Try a current browser.'); }
 });
 
