@@ -7,20 +7,15 @@ if (fs.existsSync(path.join(__dirname, '.env'))) {
   process.loadEnvFile(path.join(__dirname, '.env'));
 }
 const videos = require('./api/videos');
-const reference = require('./api/reference');
-const pages = new Map([['/', 'index.html'], ['/clone', 'clone.html'], ['/clone/', 'clone.html']]);
-const assets = new Set([
-  'app.js', 'style.css', 'theme.js', 'prism.js', 'clone.mjs', 'clone.css', 'chant-worker.mjs',
-  'mantra-reference.mjs', 'voice-engine/espeak-ng.js', 'voice-engine/espeak-ng.data',
-  'voice-engine/COPYING', 'voice-engine/README.md'
+const pages = new Map([
+  ['/', 'index.html'], ['/app.js', 'app.js'], ['/prism.js', 'prism.js'], ['/style.css', 'style.css']
 ]);
-const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.mjs': 'text/javascript' };
+const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript' };
 http.createServer((req, res) => {
   const name = new URL(req.url, 'http://localhost').pathname;
   if (name === '/api/videos') return videos(req, res);
-  if (name === '/api/reference') return reference(req, res);
-  const file = pages.get(name) || name.slice(1);
-  if (!pages.has(name) && !assets.has(file)) {
+  const file = pages.get(name);
+  if (!file) {
     res.writeHead(404).end('Not found');
     return;
   }

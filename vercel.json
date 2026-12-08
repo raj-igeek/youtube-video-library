@@ -1,11 +1,10 @@
 {
   "builds": [
     { "src": "package.json", "use": "@vercel/static-build", "config": { "distDir": "public" } },
-    { "src": "api/*.js", "use": "@vercel/node" }
+    { "src": "api/videos.js", "use": "@vercel/node" }
   ],
   "routes": [
-    { "src": "^/api/(videos|reference)/?$", "dest": "/api/$1.js" },
-    { "src": "^/clone/?$", "dest": "/clone.html" },
+    { "src": "^/api/videos/?$", "dest": "/api/videos.js" },
     { "src": "^/$", "dest": "/index.html" },
     { "handle": "filesystem" }
   ]
