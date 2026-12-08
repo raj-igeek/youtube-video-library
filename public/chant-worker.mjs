@@ -4,7 +4,8 @@ const sampleRate = 22050;
 const tau = 2 * Math.PI;
 const scale = [0, 2, 4, 7, 9];
 const choose = values => values[Math.floor(Math.random() * values.length)];
-const maxFrames = sampleRate * 60 * 60;
+// RIFF's file-size field is uint32 and includes 36 bytes before the PCM payload.
+const maxWaveFrames = Math.floor((0xffffffff - 36) / 2);
 
 function selectVoice(voice, language) {
   const code = String(language || '').toLowerCase().replaceAll('_', '-');
@@ -24,22 +25,40 @@ function escapeText(token) {
 
 function* score(words, language) {
   const melody = [0, choose([2, 4]), choose([4, 7]), choose([2, 7, 9]), choose([2, 4]), 0];
-  const clean = words.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, ' ');
-  const text = /^(hi|mr)(-|$)/i.test(language) ? clean.replaceAll('ॐ', 'ओम्') : clean;
-  let index = 0;
-  for (const sentence of text.matchAll(/[^.!?।॥。！？؟\r\n]+[.!?।॥。！？؟]*/gu)) {
-    // Bound each synthesis call, even for scripts that do not separate words with spaces.
-    for (const batch of sentence[0].matchAll(/(?:\S{1,200}\s*){1,16}/gu)) {
-      const tokens = batch[0].trim().split(/\s+/u);
-      const xml = tokens.map((token, i) => {
-        const note = i === tokens.length - 1 ? 0 : melody[(i + index) % melody.length];
-        const percent = Math.round((2 ** (note / 12) - 1) * 100);
-        return '<prosody pitch="+' + percent + '%">' + escapeText(token) + '</prosody>';
-      }).join(' ');
-      index++;
-      yield { xml: '<speak>' + xml + '</speak>', progress: (sentence.index + batch.index + batch[0].length) / text.length };
-    }
+  const expandOm = /^(hi|mr)(-|$)/i.test(language);
+  const boundary = /^[\r\n.!?।॥。！？؟]/u;
+  let tokens = [], chars = 0, end = 0, phraseIndex = 0;
+  function phrase() {
+    const xml = tokens.map((token, i) => {
+      const note = i === tokens.length - 1 ? 0 : melody[(i + phraseIndex) % melody.length];
+      const percent = Math.round((2 ** (note / 12) - 1) * 100);
+      return '<prosody pitch="+' + percent + '%">' + escapeText(token) + '</prosody>';
+    }).join(' ');
+    tokens = [];
+    chars = 0;
+    phraseIndex++;
+    return { xml: '<speak>' + xml + '</speak>', progress: end / words.length };
   }
+  // Scan incrementally so an entire song pasted on one line still reaches the
+  // synthesizer in short SSML phrases. The Unicode flag keeps code points intact.
+  for (const match of words.matchAll(/[\r\n.!?।॥。！？؟]+|[^\s\r\n.!?।॥。！？؟]{1,128}/gu)) {
+    if (boundary.test(match[0])) {
+      end = match.index + match[0].length;
+      if (tokens.length) {
+        if (!/^[\r\n]/.test(match[0])) tokens[tokens.length - 1] += match[0][0];
+        yield phrase();
+      }
+      continue;
+    }
+    let token = match[0].replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '');
+    if (!token) continue;
+    if (tokens.length >= 16 || chars + token.length > 280) yield phrase();
+    if (expandOm) token = token.replaceAll('ॐ', 'ओम्');
+    tokens.push(token);
+    chars += token.length;
+    end = match.index + match[0].length;
+  }
+  if (tokens.length) yield phrase();
 }
 
 function waveHeader(frames) {
@@ -86,7 +105,7 @@ function render(voice, words, language) {
   const blocks = [], envelope = [];
   const blockBytes = 131072;
   let block = new DataView(new ArrayBuffer(blockBytes));
-  let offset = 0, frames = 0, peak = 0, voicedFrames = 0;
+  let offset = 0, frames = 0, peak = 0, peakWindow = 256, voicedFrames = 0;
   function append(samples, count, tail = false) {
     for (let i = 0; i < count; i++) {
       const dry = samples ? samples[i] / 32768 : 0;
@@ -98,7 +117,15 @@ function render(voice, words, language) {
       peak = Math.max(peak, Math.abs(value));
       frames++;
       offset += 2;
-      if (frames % 256 === 0) { envelope.push(peak); peak = 0; }
+      if (frames % peakWindow === 0) {
+        envelope.push(peak);
+        peak = 0;
+        if (envelope.length === 1024) {
+          for (let j = 0; j < 512; j++) envelope[j] = Math.max(envelope[j * 2], envelope[j * 2 + 1]);
+          envelope.length = 512;
+          peakWindow *= 2;
+        }
+      }
       if (offset === blockBytes) {
         blocks.push(new Blob([block.buffer]));
         block = new DataView(new ArrayBuffer(blockBytes));
@@ -112,12 +139,12 @@ function render(voice, words, language) {
     let tooLong = false;
     voice.synthesize(phrase.xml, samples => {
       if (!samples?.length) return false;
-      if (frames + samples.length + sampleRate > maxFrames) { tooLong = true; return true; }
+      if (frames + samples.length + sampleRate > maxWaveFrames) { tooLong = true; return true; }
       voicedFrames += samples.length;
       append(samples, samples.length);
       return false;
     });
-    if (tooLong) throw new Error('This recording exceeds the 60-minute export limit.');
+    if (tooLong) throw new Error('This recording exceeds the 4 GiB size supported by a standard WAV file.');
     if (performance.now() - lastUpdate > 500) {
       const progress = Math.min(99, Math.floor(phrase.progress * 100));
       self.postMessage({ progress, status: 'Rendering audio… ' + progress + '%' });
@@ -127,7 +154,7 @@ function render(voice, words, language) {
   if (!voicedFrames) throw new Error('The voice engine could not pronounce these words.');
   append(null, sampleRate, true);
   if (offset) blocks.push(new Blob([new Uint8Array(block.buffer, 0, offset)]));
-  if (frames % 256) envelope.push(peak);
+  if (frames % peakWindow) envelope.push(peak);
   const peaks = new Float32Array(80);
   envelope.forEach((value, i) => {
     const bucket = Math.floor(i * peaks.length / envelope.length);
@@ -142,7 +169,6 @@ self.onmessage = async ({ data }) => {
     const words = legacy ? data : data?.words;
     const language = legacy ? 'hi' : data?.language;
     if (typeof words !== 'string' || !/\p{L}/u.test(words)) throw new Error('No pronounceable words were found.');
-    if (words.length > 100000) throw new Error('The source exceeds the 100,000-character audio export limit.');
     const module = await initVoice();
     self.postMessage({ status: 'Rendering vocals and instruments…' });
     const voice = new module.eSpeakNGWorker();

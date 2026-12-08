@@ -85,9 +85,19 @@ test('empty activity cues mean no usable words', async t => {
   assert.equal((await getCaptions(id)).status, 'none');
 });
 
-test('does not truncate long captions or fetch cross-origin tracks', async t => {
+test('returns long multi-cue captions in full using only same-origin tracks', async t => {
   const foreign = { ...track('hi'), baseUrl: 'https://example.com/api/timedtext?v=' + id };
-  const calls = fixture(t, [foreign, track('en')], () => JSON.stringify({ events: [{ segs: [{ utf8: 'x'.repeat(100_001) }] }] }));
-  assert.equal((await getCaptions(id)).status, 'too-long');
+  const verse = 'अक्षर '.repeat(25_000).trim();
+  const calls = fixture(t, [foreign, track('hi')], () => JSON.stringify({
+    events: [{ segs: [{ utf8: verse }] }, { segs: [{ utf8: 'अंतिम पंक्ति' }] }]
+  }));
+  const result = await getCaptions(id);
+  assert.equal(result.status, 'available');
+  assert.ok(result.text === verse + '\nअंतिम पंक्ति');
   assert.ok(calls.every(url => url.origin === 'https://www.youtube.com'));
+});
+
+test('still refuses a track response over its network byte budget', async t => {
+  fixture(t, [track('hi')], () => 'अ'.repeat(700_000));
+  assert.deepEqual(await getCaptions(id), { status: 'too-long' });
 });

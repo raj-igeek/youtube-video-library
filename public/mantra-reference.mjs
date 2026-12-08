@@ -137,6 +137,5 @@ export function videoId(input) {
 }
 
 export function validWords(text) {
-  return text.length <= 1800 && /[\u0904-\u0939ॐ]/u.test(text) &&
-    /^[\u0900-\u097f\s.,!?‘’'()\-–—]+$/u.test(text);
+  return /\p{L}/u.test(text);
 }

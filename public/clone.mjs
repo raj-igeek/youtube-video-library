@@ -1,4 +1,4 @@
-import { videoId, matchMantras } from './mantra-reference.mjs';
+import { videoId, matchMantras, validWords } from './mantra-reference.mjs?v=2';
 
 const byId = id => document.getElementById(id);
 const reference = byId('reference'), lyrics = byId('lyrics'), generate = byId('generate');
@@ -125,7 +125,7 @@ refForm.addEventListener('submit', async event => {
   }
   const messages = {
     none: 'This video has no readable caption text.',
-    'too-long': 'The full caption track is too long to load here.',
+    'too-long': 'The caption file is too large to fetch. You can paste the words below.',
     unavailable: 'YouTube did not return readable captions for this video. You can retry with Load link.'
   };
   refStatus.textContent = messages[captions.status] || messages.unavailable;
@@ -147,15 +147,15 @@ byId('render-form').addEventListener('submit', event => {
   event.preventDefault();
   const words = lyrics.value.trim();
   if (!loadedId || worker) return;
-  if (words.length > 100000 || !/\p{L}/u.test(words)) {
-    lyrics.setCustomValidity('Use up to 100,000 characters of spoken or sung words.');
+  if (!validWords(words)) {
+    lyrics.setCustomValidity('Enter the words you want to record.');
     lyrics.reportValidity();
     return;
   }
   clearRecording();
   function fail(message) { stopRender(); renderStatus.textContent = message; }
   try {
-    worker = new Worker('/chant-worker.mjs', { type: 'module' });
+    worker = new Worker('/chant-worker.mjs?v=2', { type: 'module' });
     renderStatus.textContent = 'Loading the voice engine. The first recording can take a moment…';
     updateControls();
     const resetTimer = () => {
