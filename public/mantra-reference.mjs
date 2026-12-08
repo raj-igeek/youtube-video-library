@@ -29,7 +29,16 @@ export function videoId(input) {
 }
 
 export function suggestedVerse(title) {
-  const matches = verses.filter(([pattern]) => pattern.test(title.toLowerCase()));
+  const lower = title.toLowerCase();
+  // A compilation title can name one recognizable chant among many others.
+  const deities = [
+    /ganesh|ganpati|गणेश|गणपति/, /shiv|mahadev|शिव|महादेव/, /vishnu|narayan|विष्णु|नारायण/,
+    /hanuman|bajrang|हनुमान|बजरंग/, /lakshmi|laxmi|लक्ष्मी/, /durga|दुर्गा/,
+    /saraswati|सरस्वती/, /krishna|कृष्ण/
+  ].filter(pattern => pattern.test(lower));
+  if (deities.length > 1 || /compilation|medley|collection of|मंत्र संग्रह/.test(lower)) return '';
+  if (deities.length && /gayatri|गायत्री/.test(lower) && !/भूर्भुव/.test(lower)) return '';
+  const matches = verses.filter(([pattern]) => pattern.test(lower));
   return matches.length === 1 ? matches[0][1] : '';
 }
 
